@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Google Play AAB and APK
 
 on:
   workflow_dispatch:
@@ -41,14 +41,67 @@ jobs:
           npx capacitor-assets generate --android
           npx cap sync android
 
-      - name: Build Debug APK
+      - name: Setup Signing Keystore
+        run: |
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/release.keystore
+          else
+            keytool -genkeypair -v -keystore android/app/release.keystore -alias masareef -keyalg RSA -keysize 2048 -validity 10000 -storepass Masareef2026 -keypass Masareef2026 -dname "CN=Moustafa Kamal, OU=Dev, O=Masareef, L=Faiyum, S=Faiyum, C=EG"
+          fi
+
+      - name: Configure Gradle Signing
+        run: |
+          cat << 'EOF' >> android/app/build.gradle
+
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file('release.keystore')
+                      storePassword 'Masareef2026'
+                      keyAlias 'masareef'
+                      keyPassword 'Masareef2026'
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                  }
+              }
+          }
+          EOF
+
+      - name: Build Signed Release AAB and APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew bundleRelease assembleRelease
 
-      - name: Upload APK
+      - name: Upload Play Store Bundle (AAB)
         uses: actions/upload-artifact@v4
         with:
-          name: Masareef-Offline-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: GooglePlay-Release-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
+
+      - name: Upload Signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Masareef-Signed-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload Keystore Backup (Save Safely!)
+        if: env.HAS_SECRET != 'true'
+        env:
+          HAS_SECRET: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        run: |
+          base64 -w 0 android/app/release.keystore > keystore_base64.txt
+      - name: Upload Keystore Artifact
+        if: env.HAS_SECRET != 'true'
+        env:
+          HAS_SECRET: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: IMPORTANT-Keystore-Backup
+          path: |
+            android/app/release.keystore
+            keystore_base64.txt
