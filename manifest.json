@@ -1,6 +1,7 @@
 {
-  "name": "مصاريفي ",
-  "short_name": "مصاريفي ",
+  "id": "/moustafa-masareef/",
+  "name": "مصاريفي",
+  "short_name": "مصاريفي",
   "description": "تطبيق لإدارة وتتبع المصاريف الشهرية",
   "start_url": "/moustafa-masareef/",
   "scope": "/moustafa-masareef/",
@@ -13,7 +14,13 @@
       "src": "icon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
