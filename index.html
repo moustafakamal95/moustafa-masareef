@@ -198,10 +198,15 @@ function renderList(){
     else{askId=id;renderList();clearTimeout(askT);askT=setTimeout(function(){askId=null;renderList()},3000)}})});
 }
 function salaryFor(m){var v=S.salaries[m];return typeof v==='number'?v:S.base}
-function fillMonthBar(){var p=S.month.split('-'),y=+p[0],cy=new Date().getFullYear(),lo=Math.min(cy-2,y),hi=Math.max(cy+1,y);
+function fillMonthBar(){
+  var p=S.month.split('-'),y=+p[0],lo=2026,hi=2060;
   S.items.forEach(function(x){var a=+x.date.slice(0,4);if(a<lo)lo=a;if(a>hi)hi=a});
+  if(y<lo)lo=y;if(y>hi)hi=y;
   if(!$('mSel').options.length)$('mSel').innerHTML=MN.map(function(n,i){return '<option value="'+(i+1)+'">'+n+'</option>'}).join('');
-  var h='';for(var k=hi;k>=lo;k--)h+='<option>'+k+'</option>';$('ySel').innerHTML=h;$('mSel').value=+p[1];$('ySel').value=y}
+  var h='';for(var k=lo;k<=hi;k++)h+='<option>'+k+'</option>';
+  $('ySel').innerHTML=h;$('mSel').value=+p[1];$('ySel').value=y;
+}
+
 function onMonth(){S.month=$('ySel').value+'-'+String($('mSel').value).padStart(2,'0');selCat=null;askId=null;resetForm();renderAll()}
 function renderAll(){fillSelects();$('salary').value=salaryFor(S.month);renderSummary();renderChart();renderList()}
 
